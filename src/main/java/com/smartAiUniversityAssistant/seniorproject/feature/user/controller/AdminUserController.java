@@ -33,6 +33,13 @@ public class AdminUserController {
                 .body(users.list(actor, AdminUserListQuery.from(request)));
     }
 
+    // Spec file 63, section 8.2: the roles a user can get, for the user form.
+    @GetMapping("/roles")
+    public ResponseEntity<java.util.List<com.smartAiUniversityAssistant.seniorproject.feature.authentication.dto.AssignableRoleResponse>>
+            roles(@AuthenticationPrincipal AuthenticatedUser actor) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(users.assignableRoles(actor));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<AdminUserDetailResponse> detail(@AuthenticationPrincipal AuthenticatedUser actor,
             @PathVariable Long id) {
@@ -56,6 +63,19 @@ public class AdminUserController {
     public ResponseEntity<AdminUserDetailResponse> updateRole(@AuthenticationPrincipal AuthenticatedUser actor,
             @PathVariable Long id, @Valid @RequestBody UpdateAdminUserRoleRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(users.updateRole(actor, id, request));
+    }
+
+    // Spec file 62: the decision about a self-registration.
+    @PostMapping("/{id}/approve")
+    public ResponseEntity<AdminUserDetailResponse> approve(@AuthenticationPrincipal AuthenticatedUser actor,
+            @PathVariable Long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(users.approveRegistration(actor, id));
+    }
+
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<Void> reject(@AuthenticationPrincipal AuthenticatedUser actor, @PathVariable Long id) {
+        users.rejectRegistration(actor, id);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @DeleteMapping("/{id}")

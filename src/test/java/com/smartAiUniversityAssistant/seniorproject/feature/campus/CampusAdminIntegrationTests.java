@@ -485,13 +485,19 @@ class CampusAdminIntegrationTests extends CampusIntegrationSupport {
         call(academicToken, delete(ADMIN + "/buildings/" + building), null).andExpect(status().isForbidden());
         call(academicToken, post(ADMIN + "/categories"), body("categoryCode", "X", "categoryName", "X", "mobileGroup", "FOOD")).andExpect(status().isForbidden());
 
-        // ADMIN manages buildings but not sites or navigation infrastructure.
+        // Spec file 63: ADMIN holds every permission by default, also CAMPUS_INFRASTRUCTURE_MANAGE (before: Super Admin only).
         call(adminToken, post(ADMIN + "/buildings"), building2).andExpect(status().isCreated());
-        call(adminToken, post(ADMIN + "/navigation/nodes"), nodeBody).andExpect(status().isForbidden());
-        call(adminToken, delete(ADMIN + "/navigation/nodes/" + node), null).andExpect(status().isForbidden());
-        call(adminToken, post(ADMIN + "/navigation/destinations"), body("nodeId", node, "buildingId", building)).andExpect(status().isForbidden());
-        call(adminToken, post(ADMIN + "/sites"), body("siteCode", "S9", "siteName", "S9")).andExpect(status().isForbidden());
+        call(adminToken, post(ADMIN + "/navigation/nodes"), body("siteId", site, "nodeCode", "N3", "nodeName", "N3", "nodeType", "GATE",
+                "latitude", 2, "longitude", 2)).andExpect(status().isCreated());
+        call(adminToken, post(ADMIN + "/sites"), body("siteCode", "S8", "siteName", "S8")).andExpect(status().isCreated());
         call(adminToken, get(ADMIN + "/navigation/nodes"), null).andExpect(status().isOk());
+        // Without the permission (removed from ADMIN) the same change is refused on the next request.
+        db.update("DELETE FROM app_role_permissions WHERE role_id=(SELECT id FROM app_roles WHERE role_code='ADMIN') "
+                + "AND permission_id=(SELECT id FROM app_permissions WHERE permission_code='CAMPUS_INFRASTRUCTURE_MANAGE')");
+        call(adminToken, post(ADMIN + "/sites"), body("siteCode", "S7", "siteName", "S7")).andExpect(status().isForbidden());
+        call(adminToken, delete(ADMIN + "/navigation/nodes/" + node), null).andExpect(status().isForbidden());
+        db.update("INSERT INTO app_role_permissions(role_id,permission_id,granted_at) SELECT r.id,p.id,CURRENT_TIMESTAMP "
+                + "FROM app_roles r, app_permissions p WHERE r.role_code='ADMIN' AND p.permission_code='CAMPUS_INFRASTRUCTURE_MANAGE'");
 
         // SUPER_ADMIN does both.
         call(superToken, post(ADMIN + "/navigation/nodes"), nodeBody).andExpect(status().isCreated());

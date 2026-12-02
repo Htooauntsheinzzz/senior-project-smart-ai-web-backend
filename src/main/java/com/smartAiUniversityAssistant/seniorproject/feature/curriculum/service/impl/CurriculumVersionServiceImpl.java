@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.*;
  * archiving versions of one program are serialized and the one-active-version index is never raced.
  */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CURRICULUM_VIEW','CURRICULUM_MANAGE')")
 public class CurriculumVersionServiceImpl implements CurriculumVersionService {
     private static final Pattern VERSION_CODE = Pattern.compile("^[A-Z0-9][A-Z0-9._-]*$");
     private final CurriculumVersionRepository curriculums;

@@ -17,17 +17,21 @@ public class AccountSecurityReaderImpl implements AccountSecurityReader {
     private final CredentialPolicy policy;
     private final PasswordPolicy passwords;
     private final Clock clock;
+    private final EffectivePermissionService permissions;
     public AccountSecurityReaderImpl(AppUserRepository users, AppUserCredentialsRepository credentials,
-            AppUserRoleRepository roles, CredentialPolicy policy, PasswordPolicy passwords, Clock clock) {
+            AppUserRoleRepository roles, CredentialPolicy policy, PasswordPolicy passwords, Clock clock,
+            EffectivePermissionService permissions) {
         this.users=users; this.credentials=credentials; this.roles=roles; this.policy=policy; this.passwords=passwords; this.clock=clock;
+        this.permissions=permissions;
     }
     @Override @Transactional(readOnly=true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Optional<AccountSecuritySnapshot> read(long id) {
         return users.findById(id).map(user -> {
             var c=credentials.findByUserId(id).orElse(null);
             boolean eligible=policy.eligible(user,c,clock.instant()) && passwords.usableHash(c.getPasswordHash());
+            var roleCodes=roles.findActiveRoles(id).stream().map(r -> r.code()).collect(Collectors.toUnmodifiableSet());
             return new AccountSecuritySnapshot(id,eligible,c==null ? "" : TokenSupport.digest(c.getPasswordHash()),
-                    c!=null && c.isForcePasswordChange(), roles.findActiveRoles(id).stream().map(r -> r.code()).collect(Collectors.toUnmodifiableSet()));
+                    c!=null && c.isForcePasswordChange(), roleCodes, permissions.permissionsOf(id,roleCodes));
         });
     }
 }

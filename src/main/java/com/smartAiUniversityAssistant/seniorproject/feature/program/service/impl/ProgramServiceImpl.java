@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','PROGRAM_VIEW','PROGRAM_MANAGE')")
 public class ProgramServiceImpl implements ProgramService {
     private final ProgramRepository programs;
     private final FacultyRepository faculties;

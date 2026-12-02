@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Year-specific offerings of a semester (spec file 42, Part C and Part J). Dates are stored as given, never derived. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','TIMETABLE_VIEW','TIMETABLE_MANAGE')")
 public class AcademicTermServiceImpl implements AcademicTermService {
     public static final Map<String, String> SORT = Map.of("id", "id", "startDate", "startDate", "endDate", "endDate", "status", "status",
             "academicYearCode", "academicYearCode", "academicYearLabel", "academicYearLabel", "createdAt", "createdAt");

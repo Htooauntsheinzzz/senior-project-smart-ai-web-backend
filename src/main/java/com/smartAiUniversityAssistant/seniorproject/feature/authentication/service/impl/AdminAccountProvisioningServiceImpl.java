@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AdminAccountProvisioningServiceImpl implements AdminAccountProvisioningService {
-    private static final Set<String> SUPPORTED_ROLES = Set.of("SUPER_ADMIN", "ADMIN", "ACADEMIC_ADMIN");
     private static final Set<String> STATUSES = Set.of("ACTIVE", "INACTIVE", "LOCKED", "SUSPENDED");
     private final AppUserRepository users;
     private final AppRoleRepository roles;
@@ -27,11 +26,13 @@ public class AdminAccountProvisioningServiceImpl implements AdminAccountProvisio
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final DepartmentAssignmentService departmentAssignments;
+    private final AdminActorAccessService access;
 
     public AdminAccountProvisioningServiceImpl(AppUserRepository users, AppRoleRepository roles,
             AppUserRoleRepository userRoles, AppUserCredentialsRepository credentials,
             CredentialPolicy credentialPolicy, PasswordPolicy passwordPolicy,
-            PasswordEncoder passwordEncoder, Clock clock, DepartmentAssignmentService departmentAssignments) {
+            PasswordEncoder passwordEncoder, Clock clock, DepartmentAssignmentService departmentAssignments,
+            AdminActorAccessService access) {
         this.users = users;
         this.roles = roles;
         this.userRoles = userRoles;
@@ -41,6 +42,7 @@ public class AdminAccountProvisioningServiceImpl implements AdminAccountProvisio
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
         this.departmentAssignments = departmentAssignments;
+        this.access = access;
     }
 
     @Override
@@ -48,22 +50,14 @@ public class AdminAccountProvisioningServiceImpl implements AdminAccountProvisio
     public ProvisionedAdminAccount provision(AuthenticatedUser actor, AdminAccountProvisioningCommand command) {
         Instant instant = clock.instant();
         LocalDateTime now = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
-        AppUser actorUser = users.findByIdForUpdate(actor.userId())
-                .orElseThrow(() -> new AccessDeniedException("Super Admin authority is required."));
-        AppUserCredentials actorCredential = credentials.findByUserIdForUpdate(actor.userId())
-                .orElseThrow(() -> new AccessDeniedException("Super Admin authority is required."));
-        if (!credentialPolicy.eligible(actorUser, actorCredential, instant)
-                || !passwordPolicy.usableHash(actorCredential.getPasswordHash())
-                || !actor.credentialRevision().equals(TokenSupport.digest(actorCredential.getPasswordHash()))
-                || userRoles.findActiveRoles(actor.userId()).stream().noneMatch(role -> role.code().equals("SUPER_ADMIN")))
-            throw new AccessDeniedException("Super Admin authority is required.");
-        if (actorCredential.isForcePasswordChange()) throw new PasswordChangeRequiredException();
+        var actorAccess = access.require(actor, "USER_MANAGE");
 
         AppRole role = roles.findByIdForUpdate(command.roleId())
                 .orElseThrow(() -> failure(404, "ROLE_NOT_FOUND", "The selected role does not exist."));
+        if (role.isDeleted()) throw failure(404, "ROLE_NOT_FOUND", "The selected role does not exist.");
         if (!role.isActive()) throw failure(400, "ROLE_INACTIVE", "The selected role is inactive.");
-        if (!SUPPORTED_ROLES.contains(role.getRoleCode()))
-            throw failure(400, "ROLE_NOT_ASSIGNABLE", "The selected role cannot be assigned.");
+        // Spec file 63: any active role can be assigned, within the protection rules of section 5.
+        access.requireAssignable(actorAccess, role);
         if (!STATUSES.contains(command.accountStatus()))
             throw failure(400, "VALIDATION_ERROR", "The request is invalid.");
         if (!passwordPolicy.validNewInput(command.temporaryPassword()))

@@ -398,6 +398,11 @@ class AdminUserCrudIntegrationTests extends IntegrationSupport {
                 .andExpect(jsonPath("code").value("INVALID_ROLE"));
         db.update("INSERT INTO app_roles(role_code,role_name,is_active,created_at) VALUES ('REGISTRAR','Registrar',TRUE,CURRENT_TIMESTAMP)");
         long registrar = roleId("REGISTRAR");
+        // Spec file 63: roles are dynamic, so any active role can be assigned.
+        putJson(USERS + "/" + target + "/role", Map.of("roleId", registrar)).andExpect(status().isOk())
+                .andExpect(jsonPath("roles[0].roleCode").value("REGISTRAR"));
+        db.update("UPDATE app_roles SET is_deleted=TRUE, is_active=FALSE WHERE role_code='REGISTRAR'");
+        putJson(USERS + "/" + target + "/role", Map.of("roleId", admin)).andExpect(status().isOk());
         putJson(USERS + "/" + target + "/role", Map.of("roleId", registrar)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("code").value("INVALID_ROLE"));
         assertThat(db.queryForObject("SELECT count(*) FROM app_user_roles WHERE user_id=?", Integer.class, target)).isOne();
@@ -490,12 +495,24 @@ class AdminUserCrudIntegrationTests extends IntegrationSupport {
         mvc.perform(delete(USERS + "/" + target)).andExpect(status().isUnauthorized());
 
         db.update("DELETE FROM app_user_roles WHERE user_id=?", actorId);
-        db.update("INSERT INTO app_user_roles(user_id,role_id,assigned_at) SELECT ?,id,CURRENT_TIMESTAMP FROM app_roles WHERE role_code='ADMIN'", actorId);
-        String adminAccess = login("super@example.test", ACTOR_PASSWORD).get("accessToken").asText();
-        mvc.perform(get(USERS).header("Authorization", "Bearer " + adminAccess)).andExpect(status().isForbidden())
-                .andExpect(jsonPath("code").value("ACCESS_DENIED"));
-        mvc.perform(delete(USERS + "/" + target).header("Authorization", "Bearer " + adminAccess))
+        // Spec file 63: Academic Admin holds USER_VIEW only: it reads the list but changes nothing.
+        db.update("INSERT INTO app_user_roles(user_id,role_id,assigned_at) SELECT ?,id,CURRENT_TIMESTAMP FROM app_roles WHERE role_code='ACADEMIC_ADMIN'", actorId);
+        String academicAccess = login("super@example.test", ACTOR_PASSWORD).get("accessToken").asText();
+        mvc.perform(get(USERS).header("Authorization", "Bearer " + academicAccess)).andExpect(status().isOk());
+        mvc.perform(delete(USERS + "/" + target).header("Authorization", "Bearer " + academicAccess))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("code").value("ACCESS_DENIED"));
+        mvc.perform(put(USERS + "/" + target + "/role").header("Authorization", "Bearer " + academicAccess)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("roleId", roleId("ADMIN")))))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("code").value("ACCESS_DENIED"));
+        // A role without any permission reaches no admin user API.
+        db.update("DELETE FROM app_user_roles WHERE user_id=?", actorId);
+        db.update("INSERT INTO app_roles(role_code,role_name,is_active,created_at) VALUES ('NO_RIGHTS','No rights',TRUE,CURRENT_TIMESTAMP)");
+        db.update("INSERT INTO app_user_roles(user_id,role_id,assigned_at) SELECT ?,id,CURRENT_TIMESTAMP FROM app_roles WHERE role_code='NO_RIGHTS'", actorId);
+        String noRights = login("super@example.test", ACTOR_PASSWORD).get("accessToken").asText();
+        mvc.perform(get(USERS).header("Authorization", "Bearer " + noRights)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("code").value("ACCESS_DENIED"));
+        db.update("DELETE FROM app_user_roles WHERE user_id=?", actorId);
+        db.update("DELETE FROM app_roles WHERE role_code='NO_RIGHTS'");
 
         fixture();
         db.update("UPDATE appuser_credentials SET force_password_change=TRUE WHERE user_id=?", actorId);

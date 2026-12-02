@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','LECTURER_VIEW','LECTURER_MANAGE')")
 public class LectureServiceImpl implements LectureService {
     private final LectureRepository lectures;
     private final FacultyRepository faculties;

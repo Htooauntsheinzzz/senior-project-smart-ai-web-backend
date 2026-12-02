@@ -317,7 +317,9 @@ class AuthenticationIntegrationTests extends IntegrationSupport {
 
     @Test void corruptedOrPersistentSessionsAreRejectedAndCurrentRolesDetermineAuthorities() throws Exception {
         var first=login();var jwt=decoder.decode(access(first));
-        assertThat(authenticationConverter.convert(jwt).getAuthorities()).extracting("authority").containsExactly("ROLE_ADMIN");
+        // Spec file 63: the role authority plus one authority per permission (ADMIN holds all 39).
+        assertThat(authenticationConverter.convert(jwt).getAuthorities()).extracting("authority")
+                .contains("ROLE_ADMIN","USER_MANAGE","ROLE_MANAGE","COURSE_VIEW").hasSize(40);
         db.update("DELETE FROM app_user_roles WHERE user_id=?",uid);
         assertThat(authenticationConverter.convert(jwt).getAuthorities()).isEmpty();
         var parsed=RefreshToken.parse(refreshToken(first));String key=sessions.key(uid,parsed.sessionId());
@@ -392,7 +394,7 @@ class AuthenticationIntegrationTests extends IntegrationSupport {
                 .isEqualTo("create academic document processing");
         assertThat(db.queryForObject("SELECT is_nullable FROM information_schema.columns WHERE table_name='semesters' AND column_name='academic_year'",String.class))
                 .isEqualTo("NO");
-        assertThat(db.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema='public'",Integer.class)).isEqualTo(48);  // Step 17 added assistant_conversations and assistant_messages; spec file 59 assistant_message_feedback
-        assertThat(db.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('app_roles','app_users','app_user_roles','appuser_credentials')",Integer.class)).isEqualTo(34);
+        assertThat(db.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema='public'",Integer.class)).isEqualTo(52);  // spec file 63 added app_permissions and app_role_permissions; Step 17 added assistant_conversations and assistant_messages; spec file 59 assistant_message_feedback; spec file 60 app_user_external_identities and app_user_email_verifications
+        assertThat(db.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('app_roles','app_users','app_user_roles','appuser_credentials')",Integer.class)).isEqualTo(40);  // spec file 63 added app_roles.is_system, is_deleted, created_by, updated_by; spec file 60 added app_users.registration_source and email_verified_at
     }
 }

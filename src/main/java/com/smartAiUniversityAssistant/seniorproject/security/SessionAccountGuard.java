@@ -24,7 +24,7 @@ public class SessionAccountGuard {
                     || !session.credentialRevision().equals(account.credentialRevision())) throw new BadCredentialsException("Session unavailable");
             boolean restricted=account.forcePasswordChange() || session.mode().equals("PASSWORD_CHANGE_ONLY")
                     || Boolean.TRUE.equals(jwt.getClaim("force_password_change")) || "PASSWORD_CHANGE_ONLY".equals(jwt.getClaimAsString("session_mode"));
-            return new AuthenticatedUser(uid,sid,session.credentialRevision(),restricted,account.roles());
+            return new AuthenticatedUser(uid,sid,session.credentialRevision(),restricted,account.roles(),account.permissions());
         } catch (DataAccessException | TransactionException e) { throw new AuthenticationInfrastructureException(); }
     }
 }

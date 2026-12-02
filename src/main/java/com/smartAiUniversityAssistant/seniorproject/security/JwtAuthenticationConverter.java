@@ -13,8 +13,11 @@ public class JwtAuthenticationConverter implements Converter<Jwt,AbstractAuthent
     @Override public AbstractAuthenticationToken convert(Jwt jwt) {
         if (jwt.hasClaim("principal_type")) return student(jwt);
         var principal=guard.authenticate(jwt);
-        return UsernamePasswordAuthenticationToken.authenticated(principal,null,
-                principal.roles().stream().map(r -> new SimpleGrantedAuthority("ROLE_"+r)).toList());
+        // Spec file 63: ROLE_<code> as before, plus one authority per permission code.
+        var authorities=new java.util.ArrayList<SimpleGrantedAuthority>();
+        principal.roles().forEach(r -> authorities.add(new SimpleGrantedAuthority("ROLE_"+r)));
+        principal.permissions().forEach(p -> authorities.add(new SimpleGrantedAuthority(p)));
+        return UsernamePasswordAuthenticationToken.authenticated(principal,null,List.copyOf(authorities));
     }
     private AbstractAuthenticationToken student(Jwt jwt) {
         if (!JwtTokenService.STUDENT_PRINCIPAL.equals(jwt.getClaimAsString("principal_type"))

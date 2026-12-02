@@ -235,7 +235,9 @@ class StudentAcademicDataIntegrationTests extends IntegrationSupport {
         var body = Map.of("enrollmentId", enrollment, "gradeDefinitionId", gradeA);
         post(student("6600101"), RESULTS, body).andExpect(status().isForbidden());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(RESULTS)).andExpect(status().isUnauthorized());
-        admin("data.plain@example.test", "ADMIN");
+        // Spec file 63 (D91): course results need ACADEMIC_RESULT_*. Admin holds them now; a role without them is refused.
+        db.update("INSERT INTO app_roles(role_code,role_name,is_active) VALUES ('RES_TEST_READER','Result test reader',TRUE) ON CONFLICT (role_code) DO NOTHING");
+        admin("data.plain@example.test", "RES_TEST_READER");
         post(adminToken("data.plain@example.test"), RESULTS, body).andExpect(status().isForbidden());
         admin("data.academic@example.test", "ACADEMIC_ADMIN");
         String academic = adminToken("data.academic@example.test");
@@ -245,6 +247,9 @@ class StudentAcademicDataIntegrationTests extends IntegrationSupport {
                 .andExpect(jsonPath("$.content[0].id").value(result))
                 .andExpect(jsonPath("$.content[0].courseCode").value("CSC-452"));
         get(academic, RESULTS + "?unknown=1").andExpect(status().isBadRequest());
+        admin("data.admin@example.test", "ADMIN");
+        get(adminToken("data.admin@example.test"), RESULTS + "?studentId=" + studentA).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

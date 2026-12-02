@@ -51,7 +51,7 @@ public class AdminAssistantHistoryServiceImpl implements AdminAssistantHistorySe
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public AdminConversationPageResponse list(AuthenticatedUser actor, int page, int size, String search, String from, String to) {
         requirePage(page, size, MAX_PAGE_SIZE);
@@ -65,7 +65,7 @@ public class AdminAssistantHistoryServiceImpl implements AdminAssistantHistorySe
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public AdminConversationDetailResponse detail(AuthenticatedUser actor, String conversationId, int limit, Long beforeMessageId) {
         UUID id = UUID.fromString(ConversationContextServiceImpl.normalizeId(conversationId));
@@ -89,7 +89,7 @@ public class AdminAssistantHistoryServiceImpl implements AdminAssistantHistorySe
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public byte[] exportCsv(AuthenticatedUser actor, String search, String from, String to) {
         var filter = new ConversationFilter(search(search), instant(from), instant(to));

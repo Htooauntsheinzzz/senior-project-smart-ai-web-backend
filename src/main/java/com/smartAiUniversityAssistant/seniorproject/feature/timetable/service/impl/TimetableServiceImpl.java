@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  * and re-check conflicts after the locks are held, so concurrent admins cannot double-book (spec file 42, section 48).
  */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','TIMETABLE_VIEW','TIMETABLE_MANAGE')")
 public class TimetableServiceImpl implements TimetableService {
     public static final Set<String> LIST_FILTERS = Set.of("academicTermId", "facultyId", "departmentId", "courseId", "courseSectionId", "lecturerId",
             "campusId", "buildingId", "roomId", "dayOfWeek", "meetingType", "status");
@@ -95,6 +95,7 @@ public class TimetableServiceImpl implements TimetableService {
         return created.stream().map(m -> mapper.meeting(reload(m.getId()))).toList();
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','TIMETABLE_VIEW','TIMETABLE_MANAGE','COURSE_SECTION_VIEW','COURSE_SECTION_MANAGE')") // spec file 63: also the section meetings API
     @Override @Transactional(timeout = 15)
     public TimetableMeetingResponse createForSection(AuthenticatedUser actor, long sectionId, TimetableMeetingSlot slot, String legacyLabel, boolean publish) {
         requireFull(actor);
@@ -115,6 +116,7 @@ public class TimetableServiceImpl implements TimetableService {
         return mapper.meeting(meetings.findByIdAndDeletedFalse(id).orElseThrow(TimetableFailure::meetingNotFound));
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','TIMETABLE_VIEW','TIMETABLE_MANAGE','COURSE_SECTION_VIEW','COURSE_SECTION_MANAGE')") // spec file 63: also the section meetings API
     @Override @Transactional(readOnly = true, timeout = 15)
     public List<TimetableMeetingResponse> listForSection(long sectionId) {
         sections.findByIdAndDeletedFalse(sectionId).orElseThrow(TimetableFailure::sectionNotFound);
@@ -157,6 +159,7 @@ public class TimetableServiceImpl implements TimetableService {
         return mapper.meeting(reload(id));
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','TIMETABLE_VIEW','TIMETABLE_MANAGE','COURSE_SECTION_VIEW','COURSE_SECTION_MANAGE')") // spec file 63: also the section meetings API
     @Override @Transactional(timeout = 15)
     public TimetableMeetingResponse updateForSection(AuthenticatedUser actor, long sectionId, long id, TimetableMeetingSlot slot, String legacyLabel, Boolean publish) {
         requireFull(actor);
@@ -179,6 +182,7 @@ public class TimetableServiceImpl implements TimetableService {
         softDelete(actor, lockedMeeting(id));
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','TIMETABLE_VIEW','TIMETABLE_MANAGE','COURSE_SECTION_VIEW','COURSE_SECTION_MANAGE')") // spec file 63: also the section meetings API
     @Override @Transactional(timeout = 15)
     public void deleteForSection(AuthenticatedUser actor, long sectionId, long id) {
         requireFull(actor);

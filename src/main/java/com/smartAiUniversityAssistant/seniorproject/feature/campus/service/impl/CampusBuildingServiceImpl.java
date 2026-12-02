@@ -18,7 +18,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 
 /** Buildings. The site row, then the building row, are locked before any dependency check, so a check cannot race a child insert. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusBuildingServiceImpl implements CampusBuildingService {
     private final CampusBuildingRepository buildings;
     private final CampusSiteRepository sites;
@@ -70,7 +70,7 @@ public class CampusBuildingServiceImpl implements CampusBuildingService {
         return response(buildings.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::buildingNotFound));
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusBuildingResponse create(AuthenticatedUser actor, CampusBuildingCreateRequest request) {
         support.lockTimeout();
         CampusSite site = sites.findLiveForUpdate(request.siteId()).filter(CampusSite::isActive).orElseThrow(CampusFailure::invalidSite);
@@ -90,7 +90,7 @@ public class CampusBuildingServiceImpl implements CampusBuildingService {
         }
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusBuildingResponse update(AuthenticatedUser actor, long id, CampusBuildingUpdateRequest request) {
         CampusBuilding building = locked(id);
         String code = support.code(request.buildingCode());
@@ -110,7 +110,7 @@ public class CampusBuildingServiceImpl implements CampusBuildingService {
         return response(building);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusBuildingResponse status(AuthenticatedUser actor, long id, CampusBuildingStatusRequest request) {
         CampusBuilding building = locked(id);
         building.setStatus(request.status());
@@ -120,7 +120,7 @@ public class CampusBuildingServiceImpl implements CampusBuildingService {
     }
 
     /** A delete never removes rooms, places or entrance mappings, so it is refused until they have been dealt with. */
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public void delete(AuthenticatedUser actor, long id) {
         CampusBuilding building = locked(id);
         if (rooms.existsByBuildingIdAndDeletedFalse(id)) throw CampusFailure.inUse("The building still has rooms.");
@@ -155,7 +155,7 @@ public class CampusBuildingServiceImpl implements CampusBuildingService {
         return rows.stream().map(r -> mapper.room(r, owned.getOrDefault(r.getId(), List.of()))).toList();
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public List<CampusOpeningHourDto> openingHours(AuthenticatedUser actor, long id, CampusOpeningHoursRequest request) {
         CampusBuilding building = locked(id);
         var result = opening.replaceHours(id, null, request);
@@ -163,7 +163,7 @@ public class CampusBuildingServiceImpl implements CampusBuildingService {
         return result;
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public List<CampusOpeningExceptionDto> openingExceptions(AuthenticatedUser actor, long id, CampusOpeningExceptionsRequest request) {
         CampusBuilding building = locked(id);
         var result = opening.replaceExceptions(id, null, request);

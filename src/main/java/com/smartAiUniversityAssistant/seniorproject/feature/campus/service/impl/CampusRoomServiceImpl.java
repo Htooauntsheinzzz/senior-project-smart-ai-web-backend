@@ -18,7 +18,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 import com.smartAiUniversityAssistant.seniorproject.config.CampusProperties;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusRoomServiceImpl implements CampusRoomService {
     private final CampusRoomRepository rooms;
     private final CampusBuildingRepository buildings;
@@ -65,7 +65,7 @@ public class CampusRoomServiceImpl implements CampusRoomService {
         return response(rooms.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::roomNotFound));
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusRoomResponse create(AuthenticatedUser actor, CampusRoomRequest request) {
         var room = new CampusRoom();
         apply(room, request, 0L);
@@ -79,7 +79,7 @@ public class CampusRoomServiceImpl implements CampusRoomService {
         }
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusRoomResponse update(AuthenticatedUser actor, long id, CampusRoomRequest request) {
         CampusRoom room = rooms.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::roomNotFound);
         apply(room, request, id);
@@ -93,7 +93,7 @@ public class CampusRoomServiceImpl implements CampusRoomService {
         return response(room);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusRoomResponse status(AuthenticatedUser actor, long id, CampusRoomStatusRequest request) {
         CampusRoom room = rooms.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::roomNotFound);
         room.setStatus(request.status());
@@ -102,7 +102,7 @@ public class CampusRoomServiceImpl implements CampusRoomService {
         return response(room);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public void delete(AuthenticatedUser actor, long id) {
         CampusRoom room = rooms.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::roomNotFound);
         room.setDeleted(true);

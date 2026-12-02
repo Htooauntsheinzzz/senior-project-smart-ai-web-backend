@@ -41,7 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
  * stored file is deleted again (startup reconciliation reports files left behind by a crash in between).
  */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','KNOWLEDGE_VIEW','KNOWLEDGE_MANAGE')")
 public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     private static final Logger log = LoggerFactory.getLogger(KnowledgeDocumentServiceImpl.class);
     static final String AWAITING_PROCESSING = "Uploaded. Awaiting AI processing: the document is not available to the AI assistant yet.";
