@@ -110,7 +110,7 @@ public class AssistantFeedbackServiceImpl implements AssistantFeedbackService {
     // ---- Admin -----------------------------------------------------------------------------------------------------
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public AdminFeedbackPageResponse list(AuthenticatedUser actor, int page, int size, String search, String rating,
             String reviewStatus, String from, String to) {
@@ -124,7 +124,7 @@ public class AssistantFeedbackServiceImpl implements AssistantFeedbackService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public AdminFeedbackStatisticsResponse statistics(AuthenticatedUser actor) {
         var totals = queries.feedbackTotals();
@@ -132,7 +132,7 @@ public class AssistantFeedbackServiceImpl implements AssistantFeedbackService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public AdminFeedbackResponse detail(AuthenticatedUser actor, long id) {
         if (id < 1) throw AiAssistantFailure.invalidMessage();
@@ -141,7 +141,7 @@ public class AssistantFeedbackServiceImpl implements AssistantFeedbackService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional
     public AdminFeedbackResponse review(AuthenticatedUser actor, long id, AdminFeedbackReviewRequest request) {
         if (id < 1 || request == null || !REVIEW_STATUSES.contains(request.reviewStatus())
@@ -160,7 +160,7 @@ public class AssistantFeedbackServiceImpl implements AssistantFeedbackService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_HISTORY_VIEW','ASSISTANT_FEEDBACK_MANAGE')")
     @Transactional(readOnly = true)
     public byte[] exportCsv(AuthenticatedUser actor, String search, String rating, String reviewStatus, String from, String to) {
         var rows = queries.findFeedback(filter(search, rating, reviewStatus, from, to), MAX_EXPORT_ROWS, 0, 100_000);

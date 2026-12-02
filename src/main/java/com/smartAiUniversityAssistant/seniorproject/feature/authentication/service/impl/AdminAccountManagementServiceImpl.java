@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AdminAccountManagementServiceImpl implements AdminAccountManagementService {
-    private static final Set<String> SUPPORTED_ROLES = Set.of("SUPER_ADMIN", "ADMIN", "ACADEMIC_ADMIN");
     private static final Set<String> STATUSES = Set.of("ACTIVE", "INACTIVE", "LOCKED", "SUSPENDED");
     /** Spec file 62: set by the system only; a Super Admin leaves them with approve or reject. */
     private static final Set<String> REGISTRATION_STATUSES = Set.of(AppUser.PENDING_VERIFICATION, AppUser.PENDING_APPROVAL);
@@ -31,11 +30,13 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     private final Clock clock;
     private final DepartmentAssignmentService departmentAssignments;
     private final AppUserEmailVerificationRepository verifications;
+    private final AdminActorAccessService access;
 
     public AdminAccountManagementServiceImpl(AppUserRepository users, AppRoleRepository roles,
             AppUserRoleRepository userRoles, AppUserCredentialsRepository credentials,
             CredentialPolicy credentialPolicy, PasswordPolicy passwordPolicy, Clock clock,
-            DepartmentAssignmentService departmentAssignments, AppUserEmailVerificationRepository verifications) {
+            DepartmentAssignmentService departmentAssignments, AppUserEmailVerificationRepository verifications,
+            AdminActorAccessService access) {
         this.users = users;
         this.roles = roles;
         this.userRoles = userRoles;
@@ -45,6 +46,7 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
         this.clock = clock;
         this.departmentAssignments = departmentAssignments;
         this.verifications = verifications;
+        this.access = access;
     }
 
     @Override
@@ -69,8 +71,9 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     @Transactional(timeout = 15)
     public AdminAccountData update(AuthenticatedUser actor, long targetId, UpdateAdminAccountCommand command) {
         LocalDateTime now = utcNow();
-        validateActor(actor, clock.instant());
+        var actorAccess = access.require(actor, "USER_MANAGE");
         AppUser target = lockNonDeletedTarget(targetId);
+        access.requireMayChangeAccount(actorAccess, targetId);
         AppRole role = lockSupportedRole(command.roleId());
         boolean keepsRegistrationStatus = REGISTRATION_STATUSES.contains(command.accountStatus())
                 && command.accountStatus().equals(target.getAccountStatus());
@@ -91,6 +94,7 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
         if (actor.userId() == targetId
                 && (!target.getAccountStatus().equals(command.accountStatus()) || assignmentChanged))
             throw selfChange();
+        if (assignmentChanged) access.requireAssignable(actorAccess, role);
         if (changed) {
             departmentAssignments.requireExistingForAssignment(command.departmentId());
             target.setEmployeeId(command.employeeId());
@@ -115,9 +119,10 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     @Transactional(timeout = 15)
     public AdminAccountData updateStatus(AuthenticatedUser actor, long targetId, String accountStatus) {
         LocalDateTime now = utcNow();
-        validateActor(actor, clock.instant());
+        var actorAccess = access.require(actor, "USER_MANAGE");
         if (!STATUSES.contains(accountStatus)) throw failure(400, "VALIDATION_ERROR", "The request is invalid.");
         AppUser target = lockNonDeletedTarget(targetId);
+        access.requireMayChangeAccount(actorAccess, targetId);
         requireNoRegistrationDecision(target, accountStatus);
         if (!target.getAccountStatus().equals(accountStatus)) {
             if (actor.userId() == targetId) throw selfChange();
@@ -132,12 +137,14 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     @Transactional(timeout = 15)
     public AdminAccountData updateRole(AuthenticatedUser actor, long targetId, Long roleId) {
         LocalDateTime now = utcNow();
-        validateActor(actor, clock.instant());
+        var actorAccess = access.require(actor, "USER_MANAGE");
         AppUser target = lockNonDeletedTarget(targetId);
+        access.requireMayChangeAccount(actorAccess, targetId);
         AppRole role = lockSupportedRole(roleId);
         List<AppUserRole> assignments = userRoles.findByUserId(targetId);
         if (!isExactSingleAssignment(assignments, role.getId())) {
             if (actor.userId() == targetId) throw selfChange();
+            access.requireAssignable(actorAccess, role);
             replaceAssignments(target, assignments, role, actor.userId(), now);
             audit(target, actor.userId(), now);
             users.flush();
@@ -149,10 +156,11 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     @Transactional(timeout = 15)
     public void delete(AuthenticatedUser actor, long targetId) {
         LocalDateTime now = utcNow();
-        validateActor(actor, clock.instant());
+        var actorAccess = access.require(actor, "USER_MANAGE");
         if (actor.userId() == targetId) throw selfChange();
         AppUser target = users.findByIdForUpdate(targetId).orElseThrow(this::userNotFound);
         if (target.isDeleted()) return;
+        access.requireMayChangeAccount(actorAccess, targetId);
         target.setDeleted(true);
         audit(target, actor.userId(), now);
         users.flush();
@@ -162,8 +170,9 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     @Transactional(timeout = 15)
     public AdminAccountData approveRegistration(AuthenticatedUser actor, long targetId) {
         LocalDateTime now = utcNow();
-        validateActor(actor, clock.instant());
+        var actorAccess = access.require(actor, "USER_APPROVE");
         AppUser target = lockNonDeletedTarget(targetId);
+        access.requireMayChangeAccount(actorAccess, targetId);
         if (!AppUser.PENDING_APPROVAL.equals(target.getAccountStatus())) throw registrationNotPending();
         target.setAccountStatus(AppUser.ACTIVE);
         audit(target, actor.userId(), now);
@@ -175,8 +184,9 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     @Transactional(timeout = 15)
     public RegistrationContact rejectRegistration(AuthenticatedUser actor, long targetId) {
         LocalDateTime now = utcNow();
-        validateActor(actor, clock.instant());
+        var actorAccess = access.require(actor, "USER_APPROVE");
         AppUser target = lockNonDeletedTarget(targetId);
+        access.requireMayChangeAccount(actorAccess, targetId);
         if (!REGISTRATION_STATUSES.contains(target.getAccountStatus())) throw registrationNotPending();
         verifications.findByUserId(targetId).ifPresent(verifications::delete);
         target.setDeleted(true);
@@ -197,19 +207,6 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
         return failure(409, "REGISTRATION_NOT_PENDING", "This account is not waiting for approval.");
     }
 
-    private void validateActor(AuthenticatedUser actor, Instant instant) {
-        AppUser actorUser = users.findByIdForUpdate(actor.userId())
-                .orElseThrow(() -> new AccessDeniedException("Super Admin authority is required."));
-        AppUserCredentials actorCredential = credentials.findByUserIdForUpdate(actor.userId())
-                .orElseThrow(() -> new AccessDeniedException("Super Admin authority is required."));
-        if (!credentialPolicy.eligible(actorUser, actorCredential, instant)
-                || !passwordPolicy.usableHash(actorCredential.getPasswordHash())
-                || !actor.credentialRevision().equals(TokenSupport.digest(actorCredential.getPasswordHash()))
-                || userRoles.findActiveRoles(actor.userId()).stream().noneMatch(role -> role.code().equals("SUPER_ADMIN")))
-            throw new AccessDeniedException("Super Admin authority is required.");
-        if (actorCredential.isForcePasswordChange()) throw new PasswordChangeRequiredException();
-    }
-
     private AppUser lockNonDeletedTarget(long targetId) {
         AppUser target = users.findByIdForUpdate(targetId).orElseThrow(this::userNotFound);
         if (target.isDeleted()) throw userNotFound();
@@ -219,7 +216,8 @@ public class AdminAccountManagementServiceImpl implements AdminAccountManagement
     private AppRole lockSupportedRole(Long roleId) {
         AppRole role = roles.findByIdForUpdate(roleId)
                 .orElseThrow(() -> failure(400, "INVALID_ROLE", "The selected role cannot be assigned."));
-        if (!role.isActive() || !SUPPORTED_ROLES.contains(role.getRoleCode()))
+        // Spec file 63: any active role that is not deleted can be assigned (roles are dynamic).
+        if (!role.isActive() || role.isDeleted())
             throw failure(400, "INVALID_ROLE", "The selected role cannot be assigned.");
         return role;
     }

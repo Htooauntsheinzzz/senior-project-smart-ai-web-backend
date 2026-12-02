@@ -19,7 +19,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 
 /** Campus places. Coordinates are never accepted here; a place gets them only through a mapped navigation destination. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusPlaceServiceImpl implements CampusPlaceService {
     private final CampusPlaceRepository places;
     private final CampusSiteRepository sites;
@@ -86,7 +86,7 @@ public class CampusPlaceServiceImpl implements CampusPlaceService {
         return response(places.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::placeNotFound));
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusPlaceResponse create(AuthenticatedUser actor, CampusPlaceCreateRequest request) {
         support.lockTimeout();
         CampusSite site = sites.findLiveForUpdate(request.siteId()).filter(CampusSite::isActive).orElseThrow(CampusFailure::invalidSite);
@@ -106,7 +106,7 @@ public class CampusPlaceServiceImpl implements CampusPlaceService {
         }
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusPlaceResponse update(AuthenticatedUser actor, long id, CampusPlaceUpdateRequest request) {
         CampusPlace place = locked(id);
         apply(place, id, request.categoryId(), request.buildingId(), request.placeCode(), request.placeName(), request.placeNameTh(),
@@ -117,35 +117,35 @@ public class CampusPlaceServiceImpl implements CampusPlaceService {
         return saved(place, actor);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusPlaceResponse status(AuthenticatedUser actor, long id, CampusPlaceStatusRequest request) {
         CampusPlace place = locked(id);
         place.setStatus(request.status());
         return saved(place, actor);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusPlaceResponse visibility(AuthenticatedUser actor, long id, CampusPlaceVisibilityRequest request) {
         CampusPlace place = locked(id);
         place.setVisibleOnMobile(request.isVisibleOnMobile());
         return saved(place, actor);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusPlaceResponse popular(AuthenticatedUser actor, long id, CampusPlacePopularRequest request) {
         CampusPlace place = locked(id);
         place.setPopular(request.isPopular());
         return saved(place, actor);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusPlaceResponse facilities(AuthenticatedUser actor, long id, CampusFacilityIdsRequest request) {
         CampusPlace place = locked(id);
         setFacilities(place, request.facilityIds());
         return saved(place, actor);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public void delete(AuthenticatedUser actor, long id) {
         CampusPlace place = locked(id);
         if (destinations.existsByPlaceId(id)) throw CampusFailure.inUse("The place is still mapped to navigation nodes.");
@@ -176,7 +176,7 @@ public class CampusPlaceServiceImpl implements CampusPlaceService {
                 counts.getPopular(), counts.getVisibleOnMobile(), open, unpublished);
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public List<CampusOpeningHourDto> openingHours(AuthenticatedUser actor, long id, CampusOpeningHoursRequest request) {
         CampusPlace place = locked(id);
         var result = opening.replaceHours(null, id, request);
@@ -184,7 +184,7 @@ public class CampusPlaceServiceImpl implements CampusPlaceService {
         return result;
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public List<CampusOpeningExceptionDto> openingExceptions(AuthenticatedUser actor, long id, CampusOpeningExceptionsRequest request) {
         CampusPlace place = locked(id);
         var result = opening.replaceExceptions(null, id, request);

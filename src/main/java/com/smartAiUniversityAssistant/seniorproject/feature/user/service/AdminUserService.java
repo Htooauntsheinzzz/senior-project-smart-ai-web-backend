@@ -27,4 +27,8 @@ public interface AdminUserService {
 
     /** Spec file 62: deletes a waiting registration and mails the person when the email was proven. */
     void rejectRegistration(AuthenticatedUser actor, long id);
+
+    /** Spec file 63, section 8.2. */
+    java.util.List<com.smartAiUniversityAssistant.seniorproject.feature.authentication.dto.AssignableRoleResponse> assignableRoles(
+            AuthenticatedUser actor);
 }

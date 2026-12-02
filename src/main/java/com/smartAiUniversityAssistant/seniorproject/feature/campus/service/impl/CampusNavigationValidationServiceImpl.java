@@ -14,7 +14,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 
 /** Read-only report of map data that would make routes wrong or unavailable, for the Admin to fix before release. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusNavigationValidationServiceImpl implements CampusNavigationValidationService {
     private final CampusSiteResolver siteResolver;
     private final CampusNavNodeRepository nodes;

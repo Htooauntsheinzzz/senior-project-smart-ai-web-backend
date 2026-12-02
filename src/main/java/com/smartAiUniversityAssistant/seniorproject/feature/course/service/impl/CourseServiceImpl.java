@@ -33,7 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','COURSE_VIEW','COURSE_MANAGE')")
 public class CourseServiceImpl implements CourseService {
     private final CourseRepository courses;
     private final FacultyRepository faculties;

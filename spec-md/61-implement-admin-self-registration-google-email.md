@@ -69,7 +69,7 @@ Do not:
 
 A self-registered account has:
 
-- role `ADMIN_REGISTRATION_DEFAULT_ROLE` (default `ADMIN`; `ACADEMIC_ADMIN` is the only other allowed value);
+- role `ADMIN_REGISTRATION_DEFAULT_ROLE` (default `ADMIN`; `ACADEMIC_ADMIN` is the only other allowed value; **changed by D90 on 2026-11-17: the default is now `ACADEMIC_ADMIN`**, see spec file 62 section 11);
 - `employee_id` `NULL` (a Super Admin can enter it later with `PUT /api/v1/admin/users/{id}`);
 - `created_by` `NULL`, `force_password_change` `false`;
 - the email in lower case.
@@ -284,7 +284,7 @@ Why the password of an unverified form registration is replaced when Google fini
 | --- | --- | --- |
 | `ADMIN_REGISTRATION_ENABLED` | `true` | `false`: no new accounts (form and Google). Existing accounts still sign in with Google. |
 | `ADMIN_REGISTRATION_EMAIL_DOMAIN` | `rsu.ac.th` | The only allowed domain. |
-| `ADMIN_REGISTRATION_DEFAULT_ROLE` | `ADMIN` | `ADMIN` or `ACADEMIC_ADMIN`. |
+| `ADMIN_REGISTRATION_DEFAULT_ROLE` | `ACADEMIC_ADMIN` (was `ADMIN` until D90) | `ADMIN` or `ACADEMIC_ADMIN`. |
 | `ADMIN_REGISTRATION_VERIFICATION_TTL` | `24h` | 5 minutes to 7 days. |
 | `ADMIN_REGISTRATION_VERIFICATION_URL` | `http://localhost:3000/verify-email` | The admin web page of the link. |
 | `ADMIN_REGISTRATION_LOGIN_URL` | `http://localhost:3000/login` | The login page named in the mails. |

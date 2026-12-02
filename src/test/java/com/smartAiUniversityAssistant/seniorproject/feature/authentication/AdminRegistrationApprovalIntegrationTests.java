@@ -95,7 +95,7 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
         mvc.perform(post(USERS + "/" + id + "/approve").header("Authorization", bearer()))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("id").value(id)).andExpect(jsonPath("email").value("sr-wait@rsu.ac.th"))
-                .andExpect(jsonPath("accountStatus").value("ACTIVE")).andExpect(jsonPath("roles[0].roleCode").value("ADMIN"))
+                .andExpect(jsonPath("accountStatus").value("ACTIVE")).andExpect(jsonPath("roles[0].roleCode").value("ACADEMIC_ADMIN"))
                 .andExpect(jsonPath("updatedBy").value(superAdmin));
         var row = db.queryForMap("SELECT account_status, updated_by, updated_at, email_verified_at FROM app_users WHERE id=?", id);
         assertThat(row).containsEntry("account_status", "ACTIVE").doesNotContainEntry("updated_at", null)
@@ -106,7 +106,7 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
 
         // The person signs in with the password from the form; the other waiting registration still waits.
         login("sr-wait@rsu.ac.th", PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("user.accountStatus").value("ACTIVE"))
-                .andExpect(jsonPath("user.roles[0].code").value("ADMIN"));
+                .andExpect(jsonPath("user.roles[0].code").value("ACADEMIC_ADMIN"));
         login("sr-other@rsu.ac.th", PASSWORD).andExpect(status().isForbidden());
         mvc.perform(get(USERS).param("accountStatus", "PENDING_APPROVAL").header("Authorization", bearer()))
                 .andExpect(status().isOk()).andExpect(jsonPath("content.length()").value(1)).andExpect(jsonPath("content[0].id").value(other));
@@ -238,19 +238,17 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
     // ---------------------------------------------------------------- who may decide
 
     @Test
-    void onlyASuperAdminDecides() throws Exception {
+    void onlyUsersWithTheApprovePermissionDecide() throws Exception {
+        // Spec file 63: USER_APPROVE decides (Super Admin and, by default, Admin). Academic Admin may only read the list.
         long id = waitingFormRegistration("sr-wait@rsu.ac.th");
-        account("sr-admin@rsu.ac.th", "ACTIVE", "ADMIN", PASSWORD);
         account("sr-academic@rsu.ac.th", "ACTIVE", "ACADEMIC_ADMIN", PASSWORD);
         clearInvocations(mail);
 
-        for (String email : List.of("sr-admin@rsu.ac.th", "sr-academic@rsu.ac.th")) {
-            String other = "Bearer " + token(email, PASSWORD);
-            for (String decision : List.of("approve", "reject"))
-                mvc.perform(post(USERS + "/" + id + "/" + decision).header("Authorization", other)).andExpect(status().isForbidden());
-            mvc.perform(get(USERS).param("accountStatus", "PENDING_APPROVAL").header("Authorization", other))
-                    .andExpect(status().isForbidden());
-        }
+        String academic = "Bearer " + token("sr-academic@rsu.ac.th", PASSWORD);
+        for (String decision : List.of("approve", "reject"))
+            mvc.perform(post(USERS + "/" + id + "/" + decision).header("Authorization", academic)).andExpect(status().isForbidden());
+        mvc.perform(get(USERS).param("accountStatus", "PENDING_APPROVAL").header("Authorization", academic))
+                .andExpect(status().isOk());
         for (String decision : List.of("approve", "reject"))
             mvc.perform(post(USERS + "/" + id + "/" + decision)).andExpect(status().isUnauthorized());
         // A Super Admin who still has to change the temporary password decides nothing.
@@ -270,17 +268,17 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
         long id = waitingFormRegistration("sr-wait@rsu.ac.th");
         long unverified = formRegistration("sr-unverified@rsu.ac.th");
         long active = account("sr-active@rsu.ac.th", "ACTIVE", "ADMIN", PASSWORD);
-        long academic = db.queryForObject("SELECT id FROM app_roles WHERE role_code='ACADEMIC_ADMIN'", Long.class);
+        long admin = db.queryForObject("SELECT id FROM app_roles WHERE role_code='ADMIN'", Long.class);
         clearInvocations(mail);
 
-        // Before approving, the Super Admin enters the employee ID and picks the role; the status stays as it is.
-        var update = profile("sr-wait@rsu.ac.th", "SR-EMP-1", "PENDING_APPROVAL", academic);
+        // Before approving, the Super Admin enters the employee ID and picks another role than the default ACADEMIC_ADMIN (D90); the status stays as it is.
+        var update = profile("sr-wait@rsu.ac.th", "SR-EMP-1", "PENDING_APPROVAL", admin);
         putJson(USERS + "/" + id, update).andExpect(status().isOk()).andExpect(jsonPath("employeeId").value("SR-EMP-1"))
-                .andExpect(jsonPath("accountStatus").value("PENDING_APPROVAL")).andExpect(jsonPath("roles[0].roleCode").value("ACADEMIC_ADMIN"));
+                .andExpect(jsonPath("accountStatus").value("PENDING_APPROVAL")).andExpect(jsonPath("roles[0].roleCode").value("ADMIN"));
 
         // Every other status is refused: the decision is approve or reject.
         for (String other : List.of("ACTIVE", "INACTIVE", "SUSPENDED")) {
-            putJson(USERS + "/" + id, profile("sr-wait@rsu.ac.th", "SR-EMP-1", other, academic)).andExpect(status().isConflict())
+            putJson(USERS + "/" + id, profile("sr-wait@rsu.ac.th", "SR-EMP-1", other, admin)).andExpect(status().isConflict())
                     .andExpect(jsonPath("code").value("REGISTRATION_DECISION_REQUIRED"))
                     .andExpect(jsonPath("message").value("Approve or reject this registration first."));
             patchJson(USERS + "/" + id + "/status", Map.of("accountStatus", other)).andExpect(status().isConflict())
@@ -289,9 +287,9 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
                     .andExpect(jsonPath("code").value("REGISTRATION_DECISION_REQUIRED"));
         }
         // A pending status is never set by hand: not the other one, not on an active account, not with PATCH.
-        putJson(USERS + "/" + id, profile("sr-wait@rsu.ac.th", "SR-EMP-1", "PENDING_VERIFICATION", academic))
+        putJson(USERS + "/" + id, profile("sr-wait@rsu.ac.th", "SR-EMP-1", "PENDING_VERIFICATION", admin))
                 .andExpect(status().isBadRequest());
-        putJson(USERS + "/" + active, profile("sr-active@rsu.ac.th", "SR-" + active, "PENDING_APPROVAL", academic))
+        putJson(USERS + "/" + active, profile("sr-active@rsu.ac.th", "SR-" + active, "PENDING_APPROVAL", admin))
                 .andExpect(status().isBadRequest());
         patchJson(USERS + "/" + id + "/status", Map.of("accountStatus", "PENDING_APPROVAL")).andExpect(status().isBadRequest());
         assertThat(accountStatus(id)).isEqualTo("PENDING_APPROVAL");
@@ -300,8 +298,8 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
 
         // The approval keeps what the Super Admin entered.
         mvc.perform(post(USERS + "/" + id + "/approve").header("Authorization", bearer())).andExpect(status().isOk())
-                .andExpect(jsonPath("employeeId").value("SR-EMP-1")).andExpect(jsonPath("roles[0].roleCode").value("ACADEMIC_ADMIN"));
-        login("sr-wait@rsu.ac.th", PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("user.roles[0].code").value("ACADEMIC_ADMIN"));
+                .andExpect(jsonPath("employeeId").value("SR-EMP-1")).andExpect(jsonPath("roles[0].roleCode").value("ADMIN"));
+        login("sr-wait@rsu.ac.th", PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("user.roles[0].code").value("ADMIN"));
         // Once approved, it is a normal account again.
         patchJson(USERS + "/" + id + "/status", Map.of("accountStatus", "SUSPENDED")).andExpect(status().isOk());
         verify(mail).sendApproved("sr-wait@rsu.ac.th", "Somchai");
@@ -398,5 +396,16 @@ class AdminRegistrationApprovalIntegrationTests extends IntegrationSupport {
     private ResultActions patchJson(String path, Object body) throws Exception {
         return mvc.perform(patch(path).contentType("application/json").header("Authorization", bearer())
                 .content(json.writeValueAsBytes(body)));
+    }
+
+    @Test
+    void anAdminApprovesWithTheDefaultPermissions() throws Exception {
+        // Spec file 63, section 4: Admin holds USER_APPROVE by default (before: Super Admin only).
+        long id = waitingFormRegistration("sr-wait2@rsu.ac.th");
+        account("sr-admin@rsu.ac.th", "ACTIVE", "ADMIN", PASSWORD);
+        String admin = "Bearer " + token("sr-admin@rsu.ac.th", PASSWORD);
+        mvc.perform(post(USERS + "/" + id + "/approve").header("Authorization", admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("accountStatus").value("ACTIVE"));
+        assertThat(accountStatus(id)).isEqualTo("ACTIVE");
     }
 }

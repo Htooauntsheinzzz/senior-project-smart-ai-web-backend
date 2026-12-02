@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','STUDENT_VIEW','STUDENT_MANAGE')")
 public class StudentServiceImpl implements StudentService {
     private final StudentRepository students;
     private final StudentCredentialRepository credentials;

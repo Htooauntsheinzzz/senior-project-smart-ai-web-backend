@@ -10,7 +10,7 @@ import org.springframework.validation.annotation.Validated;
  * Spec file 61: Admin self-registration (registration form and Google sign-in).
  *
  * @param allowedEmailDomain the only email domain that may register or sign in with Google, without the "@"
- * @param defaultRole        the role a self-registered user receives; SUPER_ADMIN is never allowed here
+ * @param defaultRole        the role a self-registered user receives (ACADEMIC_ADMIN by default, D90); SUPER_ADMIN is never allowed here
  * @param verificationUrl    the admin web page that receives the verification token as the query parameter "token"
  * @param loginUrl           the admin web login page named in the approved mail (spec file 62)
  * @param mailPerAddress     registration mails one address may trigger per minute (register and resend together)

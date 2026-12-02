@@ -52,61 +52,71 @@ public class SecurityConfig {
                                 throw new PasswordChangeRequiredException();
                             return student(current);
                         })
-                        .requestMatchers("/api/v1/admin/users","/api/v1/admin/users/**").access((auth,context) -> {
-                            var current=auth.get();
-                            restricted.requireFull(current);
-                            return new AuthorizationDecision(current.getAuthorities().stream()
-                                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPER_ADMIN")));
-                        })
-                        // Academic results: only the two explicitly academic-authorized roles, unlike the rest of the admin APIs.
-                        .requestMatchers("/api/v1/admin/academic/**").access((auth,context) -> {
-                            var current=auth.get();
-                            restricted.requireFull(current);
-                            return new AuthorizationDecision(current.getAuthorities().stream().anyMatch(authority ->
-                                    authority.getAuthority().equals("ROLE_SUPER_ADMIN")
-                                    || authority.getAuthority().equals("ROLE_ACADEMIC_ADMIN")));
-                        })
-                        // Campus: every admin role may read; only SUPER_ADMIN changes sites and navigation infrastructure;
-                        // ACADEMIC_ADMIN has no campus write access (spec file 41, section 56).
-                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/campus/**").access((auth,context) -> {
-                            var current=auth.get();
-                            restricted.requireFull(current);
-                            return hasAnyRole(current,"ROLE_SUPER_ADMIN","ROLE_ADMIN","ROLE_ACADEMIC_ADMIN");
-                        })
-                        .requestMatchers("/api/v1/admin/campus/navigation/**","/api/v1/admin/campus/sites","/api/v1/admin/campus/sites/**").access((auth,context) -> {
-                            var current=auth.get();
-                            restricted.requireFull(current);
-                            return hasAnyRole(current,"ROLE_SUPER_ADMIN");
-                        })
-                        .requestMatchers("/api/v1/admin/campus/**").access((auth,context) -> {
-                            var current=auth.get();
-                            restricted.requireFull(current);
-                            return hasAnyRole(current,"ROLE_SUPER_ADMIN","ROLE_ADMIN");
-                        })
-                        .requestMatchers("/api/v1/admin/faculties","/api/v1/admin/faculties/**",
-                                "/api/v1/admin/departments","/api/v1/admin/departments/**",
-                                "/api/v1/admin/programs","/api/v1/admin/programs/**",
-                                "/api/v1/admin/semesters","/api/v1/admin/semesters/**",
-                                "/api/v1/admin/lectures","/api/v1/admin/lectures/**",
-                                "/api/v1/admin/courses","/api/v1/admin/courses/**",
-                                "/api/v1/admin/course-sections","/api/v1/admin/course-sections/**",
-                                "/api/v1/admin/students","/api/v1/admin/students/**",
-                                "/api/v1/admin/enrollments","/api/v1/admin/enrollments/**",
-                                "/api/v1/admin/curriculums","/api/v1/admin/curriculums/**",
-                                "/api/v1/admin/assignments","/api/v1/admin/assignments/**",
-                                "/api/v1/admin/exams","/api/v1/admin/exams/**",
-                                "/api/v1/admin/academic-terms","/api/v1/admin/academic-terms/**",
-                                "/api/v1/admin/timetable/**",
-                                "/api/v1/admin/knowledge/**",
-                                // Spec file 59: Admin chat, knowledge test, chat history and AI feedback.
-                                "/api/v1/admin/assistant/**").access((auth,context) -> {
-                            var current=auth.get();
-                            restricted.requireFull(current);
-                            return new AuthorizationDecision(current.getAuthorities().stream().anyMatch(authority ->
-                                    authority.getAuthority().equals("ROLE_SUPER_ADMIN")
-                                    || authority.getAuthority().equals("ROLE_ADMIN")
-                                    || authority.getAuthority().equals("ROLE_ACADEMIC_ADMIN")));
-                        })
+                        // Spec file 63: every admin API is opened by a permission (dynamic roles), not by a fixed role.
+                        // GET needs the VIEW or the MANAGE permission of its module; any other method needs MANAGE.
+                        // ROLE_SUPER_ADMIN passes every rule. The first matching rule wins.
+                        .requestMatchers(HttpMethod.POST,"/api/v1/admin/users/*/approve","/api/v1/admin/users/*/reject")
+                                .access(permission(restricted,"USER_APPROVE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/users","/api/v1/admin/users/**")
+                                .access(permission(restricted,"USER_VIEW","USER_MANAGE","USER_APPROVE"))
+                        .requestMatchers("/api/v1/admin/users","/api/v1/admin/users/**").access(permission(restricted,"USER_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/roles","/api/v1/admin/roles/**",
+                                "/api/v1/admin/permissions","/api/v1/admin/permissions/**")
+                                .access(permission(restricted,"ROLE_VIEW","ROLE_MANAGE"))
+                        .requestMatchers("/api/v1/admin/roles","/api/v1/admin/roles/**",
+                                "/api/v1/admin/permissions","/api/v1/admin/permissions/**").access(permission(restricted,"ROLE_MANAGE"))
+                        // Campus: any campus permission reads; sites and navigation have their own change permission.
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/campus/**")
+                                .access(permission(restricted,"CAMPUS_VIEW","CAMPUS_MANAGE","CAMPUS_INFRASTRUCTURE_MANAGE"))
+                        .requestMatchers("/api/v1/admin/campus/navigation/**","/api/v1/admin/campus/sites","/api/v1/admin/campus/sites/**")
+                                .access(permission(restricted,"CAMPUS_INFRASTRUCTURE_MANAGE"))
+                        .requestMatchers("/api/v1/admin/campus/**").access(permission(restricted,"CAMPUS_MANAGE"))
+                        // Read-only actions sent with POST.
+                        .requestMatchers(HttpMethod.POST,"/api/v1/admin/timetable/conflicts/check")
+                                .access(permission(restricted,"TIMETABLE_VIEW","TIMETABLE_MANAGE"))
+                        .requestMatchers(HttpMethod.POST,"/api/v1/admin/knowledge/search")
+                                .access(permission(restricted,"KNOWLEDGE_VIEW","KNOWLEDGE_MANAGE"))
+                        // Spec file 59: Admin chat, knowledge test, chat history and AI feedback.
+                        .requestMatchers(HttpMethod.POST,"/api/v1/admin/assistant/chat","/api/v1/admin/assistant/knowledge-test")
+                                .access(permission(restricted,"ASSISTANT_USE"))
+                        .requestMatchers(HttpMethod.PATCH,"/api/v1/admin/assistant/feedback/*/review")
+                                .access(permission(restricted,"ASSISTANT_FEEDBACK_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/assistant/conversations","/api/v1/admin/assistant/conversations/**",
+                                "/api/v1/admin/assistant/feedback","/api/v1/admin/assistant/feedback/**")
+                                .access(permission(restricted,"ASSISTANT_HISTORY_VIEW","ASSISTANT_FEEDBACK_MANAGE"))
+                        // Any other method on an assistant path has no endpoint: a holder of an assistant permission
+                        // gets 404 or 405 from Spring MVC, as before spec file 63.
+                        .requestMatchers("/api/v1/admin/assistant/**")
+                                .access(permission(restricted,"ASSISTANT_USE","ASSISTANT_HISTORY_VIEW","ASSISTANT_FEEDBACK_MANAGE"))
+                        // Module APIs: GET with VIEW or MANAGE, every other method with MANAGE.
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/faculties","/api/v1/admin/faculties/**").access(permission(restricted,"FACULTY_VIEW","FACULTY_MANAGE"))
+                        .requestMatchers("/api/v1/admin/faculties","/api/v1/admin/faculties/**").access(permission(restricted,"FACULTY_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/departments","/api/v1/admin/departments/**").access(permission(restricted,"DEPARTMENT_VIEW","DEPARTMENT_MANAGE"))
+                        .requestMatchers("/api/v1/admin/departments","/api/v1/admin/departments/**").access(permission(restricted,"DEPARTMENT_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/programs","/api/v1/admin/programs/**").access(permission(restricted,"PROGRAM_VIEW","PROGRAM_MANAGE"))
+                        .requestMatchers("/api/v1/admin/programs","/api/v1/admin/programs/**").access(permission(restricted,"PROGRAM_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/semesters","/api/v1/admin/semesters/**").access(permission(restricted,"SEMESTER_VIEW","SEMESTER_MANAGE"))
+                        .requestMatchers("/api/v1/admin/semesters","/api/v1/admin/semesters/**").access(permission(restricted,"SEMESTER_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/lectures","/api/v1/admin/lectures/**").access(permission(restricted,"LECTURER_VIEW","LECTURER_MANAGE"))
+                        .requestMatchers("/api/v1/admin/lectures","/api/v1/admin/lectures/**").access(permission(restricted,"LECTURER_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/courses","/api/v1/admin/courses/**").access(permission(restricted,"COURSE_VIEW","COURSE_MANAGE"))
+                        .requestMatchers("/api/v1/admin/courses","/api/v1/admin/courses/**").access(permission(restricted,"COURSE_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/course-sections","/api/v1/admin/course-sections/**").access(permission(restricted,"COURSE_SECTION_VIEW","COURSE_SECTION_MANAGE"))
+                        .requestMatchers("/api/v1/admin/course-sections","/api/v1/admin/course-sections/**").access(permission(restricted,"COURSE_SECTION_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/students","/api/v1/admin/students/**").access(permission(restricted,"STUDENT_VIEW","STUDENT_MANAGE"))
+                        .requestMatchers("/api/v1/admin/students","/api/v1/admin/students/**").access(permission(restricted,"STUDENT_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/enrollments","/api/v1/admin/enrollments/**").access(permission(restricted,"ENROLLMENT_VIEW","ENROLLMENT_MANAGE"))
+                        .requestMatchers("/api/v1/admin/enrollments","/api/v1/admin/enrollments/**").access(permission(restricted,"ENROLLMENT_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/curriculums","/api/v1/admin/curriculums/**").access(permission(restricted,"CURRICULUM_VIEW","CURRICULUM_MANAGE"))
+                        .requestMatchers("/api/v1/admin/curriculums","/api/v1/admin/curriculums/**").access(permission(restricted,"CURRICULUM_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/assignments","/api/v1/admin/assignments/**","/api/v1/admin/exams","/api/v1/admin/exams/**").access(permission(restricted,"ACADEMIC_ACTIVITY_VIEW","ACADEMIC_ACTIVITY_MANAGE"))
+                        .requestMatchers("/api/v1/admin/assignments","/api/v1/admin/assignments/**","/api/v1/admin/exams","/api/v1/admin/exams/**").access(permission(restricted,"ACADEMIC_ACTIVITY_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/academic","/api/v1/admin/academic/**").access(permission(restricted,"ACADEMIC_RESULT_VIEW","ACADEMIC_RESULT_MANAGE"))
+                        .requestMatchers("/api/v1/admin/academic","/api/v1/admin/academic/**").access(permission(restricted,"ACADEMIC_RESULT_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/academic-terms","/api/v1/admin/academic-terms/**","/api/v1/admin/timetable","/api/v1/admin/timetable/**").access(permission(restricted,"TIMETABLE_VIEW","TIMETABLE_MANAGE"))
+                        .requestMatchers("/api/v1/admin/academic-terms","/api/v1/admin/academic-terms/**","/api/v1/admin/timetable","/api/v1/admin/timetable/**").access(permission(restricted,"TIMETABLE_MANAGE"))
+                        .requestMatchers(HttpMethod.GET,"/api/v1/admin/knowledge","/api/v1/admin/knowledge/**").access(permission(restricted,"KNOWLEDGE_VIEW","KNOWLEDGE_MANAGE"))
+                        .requestMatchers("/api/v1/admin/knowledge","/api/v1/admin/knowledge/**").access(permission(restricted,"KNOWLEDGE_MANAGE"))
                         .anyRequest().access((auth,context) -> { restricted.requireFull(auth.get()); return new AuthorizationDecision(false); }))
                 .addFilterBefore(new AuthenticationRequestFilter(throttle,properties,errors,metrics),SecurityContextHolderFilter.class);
         return http.build();
@@ -119,9 +129,17 @@ public class SecurityConfig {
                 || java.util.Arrays.asList(ADMIN_REGISTRATION_PUBLIC).contains(path)
                 || java.util.Arrays.asList(STUDENT_PUBLIC).contains(path));
     }
-    private static AuthorizationDecision hasAnyRole(org.springframework.security.core.Authentication auth,String... roles) {
-        var allowed=java.util.Set.of(roles);
-        return new AuthorizationDecision(auth.getAuthorities().stream().anyMatch(authority -> allowed.contains(authority.getAuthority())));
+    /** Spec file 63: a full session (no pending password change) holding one of the permissions, or a Super Admin. */
+    private static org.springframework.security.authorization.AuthorizationManager<
+            org.springframework.security.web.access.intercept.RequestAuthorizationContext> permission(
+            PasswordChangeAuthorizationManager restricted,String... permissions) {
+        var allowed=new java.util.HashSet<>(java.util.List.of(permissions));
+        allowed.add("ROLE_SUPER_ADMIN");
+        return (auth,context) -> {
+            var current=auth.get();
+            restricted.requireFull(current);
+            return new AuthorizationDecision(current.getAuthorities().stream().anyMatch(a -> allowed.contains(a.getAuthority())));
+        };
     }
     private static AuthorizationDecision admin(org.springframework.security.core.Authentication auth) {
         return new AuthorizationDecision(auth!=null && auth.isAuthenticated() && auth.getPrincipal() instanceof AuthenticatedUser);

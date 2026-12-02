@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 /** Index statistics for Admins (spec file 51, section 11), counted on every call. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','KNOWLEDGE_VIEW','KNOWLEDGE_MANAGE')")
 public class KnowledgeIndexServiceImpl implements KnowledgeIndexService {
     private final KnowledgeVectorStore vectorStore;
     private final EmbeddingClient client;

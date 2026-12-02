@@ -1,5 +1,6 @@
 package com.smartAiUniversityAssistant.seniorproject.feature.user.service.impl;
 
+import com.smartAiUniversityAssistant.seniorproject.feature.authentication.dto.AssignableRoleResponse;
 import com.smartAiUniversityAssistant.seniorproject.feature.authentication.service.*;
 import com.smartAiUniversityAssistant.seniorproject.feature.user.dto.AdminUserResponse;
 import com.smartAiUniversityAssistant.seniorproject.feature.user.dto.CreateAdminUserRequest;
@@ -18,17 +19,20 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final AdminAccountManagementService management;
     private final AdminUserMapper mapper;
     private final AdminMailService mail;
+    private final RoleManagementService roles;
 
     public AdminUserServiceImpl(AdminAccountProvisioningService provisioning,
-            AdminAccountManagementService management, AdminUserMapper mapper, AdminMailService mail) {
+            AdminAccountManagementService management, AdminUserMapper mapper, AdminMailService mail,
+            RoleManagementService roles) {
         this.provisioning = provisioning;
         this.management = management;
         this.mapper = mapper;
         this.mail = mail;
+        this.roles = roles;
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_MANAGE')")
     public AdminUserResponse create(AuthenticatedUser actor, CreateAdminUserRequest request) {
         requireFullSession(actor);
         var command = new AdminAccountProvisioningCommand(request.employeeId(), request.phoneNumber(),
@@ -39,7 +43,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_VIEW','USER_MANAGE','USER_APPROVE')")
     public AdminUserPageResponse list(AuthenticatedUser actor, AdminUserListQuery query) {
         requireFullSession(actor);
         AdminAccountListQuery parsed = query.parse();
@@ -47,7 +51,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_VIEW','USER_MANAGE','USER_APPROVE')")
     public AdminUserDetailResponse detail(AuthenticatedUser actor, long id) {
         requireFullSession(actor);
         requirePositiveId(id);
@@ -55,7 +59,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_MANAGE')")
     public AdminUserDetailResponse update(AuthenticatedUser actor, long id, UpdateAdminUserRequest request) {
         requireFullSession(actor);
         requirePositiveId(id);
@@ -66,7 +70,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_MANAGE')")
     public AdminUserDetailResponse updateStatus(AuthenticatedUser actor, long id,
             UpdateAdminUserStatusRequest request) {
         requireFullSession(actor);
@@ -75,7 +79,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_MANAGE')")
     public AdminUserDetailResponse updateRole(AuthenticatedUser actor, long id, UpdateAdminUserRoleRequest request) {
         requireFullSession(actor);
         requirePositiveId(id);
@@ -83,7 +87,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_MANAGE')")
     public void delete(AuthenticatedUser actor, long id) {
         requireFullSession(actor);
         requirePositiveId(id);
@@ -93,7 +97,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     // Spec file 62. No transaction here: the decision is committed first, then the mail is sent, so a mail server
     // problem never undoes a decision and no row lock is held while a mail is sent.
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_APPROVE')")
     public AdminUserDetailResponse approveRegistration(AuthenticatedUser actor, long id) {
         requireFullSession(actor);
         requirePositiveId(id);
@@ -103,13 +107,21 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_APPROVE')")
     public void rejectRegistration(AuthenticatedUser actor, long id) {
         requireFullSession(actor);
         requirePositiveId(id);
         var rejected = management.rejectRegistration(actor, id);
         // Nobody proved an unverified address, so no mail goes to it.
         if (rejected.emailProven()) mail.sendRejected(rejected.email(), rejected.firstName());
+    }
+
+    // Spec file 63, section 8.2: the roles the user form and the role filter offer.
+    @Override
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','USER_VIEW','USER_MANAGE','USER_APPROVE')")
+    public java.util.List<AssignableRoleResponse> assignableRoles(AuthenticatedUser actor) {
+        requireFullSession(actor);
+        return roles.assignable();
     }
 
     private void requireFullSession(AuthenticatedUser actor) {

@@ -166,3 +166,14 @@ Authorization: Bearer {{superAdminAccessToken}}
 GET  {{baseUrl}}/api/v1/admin/users?accountStatus=PENDING_APPROVAL
 Authorization: Bearer {{superAdminAccessToken}}
 ```
+
+## 11. Default role of a self-registration: Academic Admin (D90, 2026-11-17)
+
+Hsu, 2026-11-17: "I want to do default form google auth is Academic Admin gave not Admin I mean super admin or admin will change this user".
+
+- A new self-registration (form or Google) gets the role `ACADEMIC_ADMIN` (was `ADMIN`). A Super Admin changes it in the Edit form, before or after approving; the Approve confirmation names the role the person gets.
+- Only the default changed: `app.admin-registration.default-role` / `ADMIN_REGISTRATION_DEFAULT_ROLE` now default to `ACADEMIC_ADMIN` in `application.properties`, `compose.yaml` and `.env.example`. `ADMIN` stays an allowed value, `SUPER_ADMIN` stays refused.
+- A `.env` that still says `ADMIN_REGISTRATION_DEFAULT_ROLE=ADMIN` keeps the old default: change that line to `ACADEMIC_ADMIN` or remove it.
+- Accounts that already exist keep their role. No migration.
+- Who may change roles and which role may open which page is the work of the "dynamic roles and permissions" specs (spec file 63), not of this section. Today only a Super Admin may use `/api/v1/admin/users`.
+- Tests: the registration tests expect `ACADEMIC_ADMIN` for a new form or Google registration; the approval test now changes the role to `ADMIN` before approving.

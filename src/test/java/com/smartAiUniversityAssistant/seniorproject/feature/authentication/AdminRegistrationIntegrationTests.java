@@ -88,7 +88,7 @@ class AdminRegistrationIntegrationTests extends IntegrationSupport {
                 .containsEntry("first_name", "Somchai").containsEntry("last_name", "Jaidee").containsEntry("phone_number", "02 791 6000")
                 .containsEntry("employee_id", null).containsEntry("email_verified_at", null).containsEntry("created_by", null)
                 .containsEntry("is_deleted", false);
-        assertThat(roles(id)).containsExactly("ADMIN");
+        assertThat(roles(id)).containsExactly("ACADEMIC_ADMIN");
         var credential = db.queryForMap("SELECT * FROM appuser_credentials WHERE user_id=?", id);
         assertThat(credential).containsEntry("force_password_change", false);
         assertThat(encoder.matches(PASSWORD, (String) credential.get("password_hash"))).isTrue();
@@ -133,14 +133,17 @@ class AdminRegistrationIntegrationTests extends IntegrationSupport {
 
         // The email is stored in lower case; the person may type it as on the form.
         var session = body(login("SR-Somchai@rsu.ac.th", PASSWORD).andExpect(status().isOk())
-                .andExpect(jsonPath("forcePasswordChange").value(false)).andExpect(jsonPath("user.roles[0].code").value("ADMIN"))
+                .andExpect(jsonPath("forcePasswordChange").value(false)).andExpect(jsonPath("user.roles[0].code").value("ACADEMIC_ADMIN"))
                 .andExpect(jsonPath("user.employeeId").doesNotExist()));
         String access = session.get("accessToken").asText();
         mvc.perform(get(AUTH + "/me").header("Authorization", "Bearer " + access)).andExpect(status().isOk())
                 .andExpect(jsonPath("email").value("sr-somchai@rsu.ac.th"));
-        // The default role is a normal Admin: academic screens yes, user management no.
+        // Spec file 63: the default role is Academic Admin: academic screens yes, admin users read-only, roles no.
         mvc.perform(get("/api/v1/admin/faculties").header("Authorization", "Bearer " + access)).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + access)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/admin/users").contentType("application/json").content("{}")
+                .header("Authorization", "Bearer " + access)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/roles").header("Authorization", "Bearer " + access)).andExpect(status().isForbidden());
     }
 
     @Test
@@ -268,7 +271,7 @@ class AdminRegistrationIntegrationTests extends IntegrationSupport {
                 .containsEntry("first_name", "Anan").containsEntry("last_name", "Suksan").doesNotContainEntry("email_verified_at", null);
         assertThat(db.queryForMap("SELECT provider, provider_subject FROM app_user_external_identities WHERE user_id=?", id))
                 .containsEntry("provider", "GOOGLE").containsEntry("provider_subject", "g-100");
-        assertThat(roles(id)).containsExactly("ADMIN");
+        assertThat(roles(id)).containsExactly("ACADEMIC_ADMIN");
         assertThat(count("app_user_email_verifications", id)).isZero();
         verify(mail).sendAwaitingApproval("sr-anan@rsu.ac.th", "Anan");
         // Trying again while waiting: the same answer, no second account and no second mail.
@@ -281,7 +284,7 @@ class AdminRegistrationIntegrationTests extends IntegrationSupport {
                 .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("tokenType").value("Bearer"))
                 .andExpect(jsonPath("forcePasswordChange").value(false)).andExpect(jsonPath("user.email").value("sr-anan@rsu.ac.th"))
                 .andExpect(jsonPath("user.firstName").value("Anan")).andExpect(jsonPath("user.lastName").value("Suksan"))
-                .andExpect(jsonPath("user.accountStatus").value("ACTIVE")).andExpect(jsonPath("user.roles[0].code").value("ADMIN")));
+                .andExpect(jsonPath("user.accountStatus").value("ACTIVE")).andExpect(jsonPath("user.roles[0].code").value("ACADEMIC_ADMIN")));
         assertThat(first.get("user").get("id").asLong()).isEqualTo(id);
 
         // The session is a normal Admin session: /me, refresh and logout work.

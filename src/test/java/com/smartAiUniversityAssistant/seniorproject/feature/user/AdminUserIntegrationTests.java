@@ -176,7 +176,8 @@ class AdminUserIntegrationTests extends IntegrationSupport {
         create(null, request).andExpect(status().isUnauthorized());
 
         db.update("DELETE FROM app_user_roles WHERE user_id=?", actorId);
-        db.update("INSERT INTO app_user_roles(user_id,role_id) SELECT ?,id FROM app_roles WHERE role_code='ADMIN'", actorId);
+        // Spec file 63: Academic Admin has no USER_MANAGE.
+        db.update("INSERT INTO app_user_roles(user_id,role_id) SELECT ?,id FROM app_roles WHERE role_code='ACADEMIC_ADMIN'", actorId);
         String adminAccess = login("super@example.test", ACTOR_PASSWORD).get("accessToken").asText();
         create(adminAccess, request).andExpect(status().isForbidden()).andExpect(jsonPath("code").value("ACCESS_DENIED"));
 

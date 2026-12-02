@@ -35,7 +35,7 @@ public class FacultyServiceImpl implements FacultyService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','FACULTY_VIEW','FACULTY_MANAGE')")
     @Transactional(timeout = 15)
     public FacultyResponse create(AuthenticatedUser actor, FacultyCreateRequest request) {
         requireFullSession(actor);
@@ -57,7 +57,7 @@ public class FacultyServiceImpl implements FacultyService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','FACULTY_VIEW','FACULTY_MANAGE')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ, timeout = 15)
     public FacultyPageResponse list(AuthenticatedUser actor, FacultyListQuery query) {
         requireFullSession(actor);
@@ -68,7 +68,7 @@ public class FacultyServiceImpl implements FacultyService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','FACULTY_VIEW','FACULTY_MANAGE')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ, timeout = 15)
     public FacultyResponse detail(AuthenticatedUser actor, long id) {
         requireFullSession(actor);
@@ -77,7 +77,7 @@ public class FacultyServiceImpl implements FacultyService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','FACULTY_VIEW','FACULTY_MANAGE')")
     @Transactional(timeout = 15)
     public FacultyResponse update(AuthenticatedUser actor, long id, FacultyUpdateRequest request) {
         requireFullSession(actor);
@@ -103,7 +103,7 @@ public class FacultyServiceImpl implements FacultyService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','FACULTY_VIEW','FACULTY_MANAGE')")
     @Transactional(timeout = 15)
     public void delete(AuthenticatedUser actor, long id) {
         requireFullSession(actor);
@@ -117,7 +117,7 @@ public class FacultyServiceImpl implements FacultyService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','FACULTY_VIEW','FACULTY_MANAGE')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ, timeout = 15)
     public FacultySummaryResponse summary(AuthenticatedUser actor) {
         requireFullSession(actor);

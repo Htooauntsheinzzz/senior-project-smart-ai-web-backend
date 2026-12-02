@@ -20,7 +20,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 
 /** Nodes, edges and destinations of the walking network. Writes are limited to SUPER_ADMIN (spec section 56). */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusNavigationServiceImpl implements CampusNavigationService {
     private final CampusNavNodeRepository nodes;
     private final CampusNavEdgeRepository edges;
@@ -73,7 +73,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         return mapper.node(nodes.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::nodeNotFound));
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusNodeResponse createNode(AuthenticatedUser actor, CampusNodeCreateRequest request) {
         support.lockTimeout();
         CampusSite site = sites.findLiveForUpdate(request.siteId()).filter(CampusSite::isActive).orElseThrow(CampusFailure::invalidSite);
@@ -91,7 +91,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         }
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusNodeResponse updateNode(AuthenticatedUser actor, long id, CampusNodeUpdateRequest request) {
         support.lockTimeout();
         CampusNavNode node = nodes.findLiveForUpdate(id).orElseThrow(CampusFailure::nodeNotFound);
@@ -108,7 +108,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         return mapper.node(node);
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public void deleteNode(AuthenticatedUser actor, long id) {
         support.lockTimeout();
         CampusNavNode node = nodes.findLiveForUpdate(id).orElseThrow(CampusFailure::nodeNotFound);
@@ -160,7 +160,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         return edgeResponse(edge, geometry(List.of(id)).getOrDefault(id, List.of()));
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusEdgeResponse createEdge(AuthenticatedUser actor, CampusEdgeCreateRequest request) {
         support.lockTimeout();
         CampusSite site = sites.findLiveForUpdate(request.siteId()).filter(CampusSite::isActive).orElseThrow(CampusFailure::invalidSite);
@@ -181,7 +181,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
     }
 
     /** One transaction updates the edge and replaces its geometry, so they can never disagree. */
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusEdgeResponse updateEdge(AuthenticatedUser actor, long id, CampusEdgeUpdateRequest request) {
         support.lockTimeout();
         CampusNavEdge edge = edges.findLiveForUpdate(id).orElseThrow(CampusFailure::edgeNotFound);
@@ -199,7 +199,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         }
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusEdgeResponse edgeStatus(AuthenticatedUser actor, long id, CampusEdgeStatusRequest request) {
         support.lockTimeout();
         CampusNavEdge edge = edges.findLiveForUpdate(id).orElseThrow(CampusFailure::edgeNotFound);
@@ -210,7 +210,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         return edgeResponse(edge, geometry(List.of(id)).getOrDefault(id, List.of()));
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public void deleteEdge(AuthenticatedUser actor, long id) {
         support.lockTimeout();
         CampusNavEdge edge = edges.findLiveForUpdate(id).orElseThrow(CampusFailure::edgeNotFound);
@@ -290,7 +290,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         return destinations.search(siteId, nodeId, buildingId, placeId).stream().map(mapper::destination).toList();
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusDestinationResponse createDestination(AuthenticatedUser actor, CampusDestinationRequest request) {
         support.lockTimeout();
         var destination = new CampusNavDestination();
@@ -304,7 +304,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         }
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusDestinationResponse updateDestination(AuthenticatedUser actor, long id, CampusDestinationRequest request) {
         support.lockTimeout();
         CampusNavDestination destination = destinations.findWithOwnerById(id).orElseThrow(CampusFailure::destinationNotFound);
@@ -319,7 +319,7 @@ public class CampusNavigationServiceImpl implements CampusNavigationService {
         return mapper.destination(destination);
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public void deleteDestination(long id) {
         destinations.delete(destinations.findById(id).orElseThrow(CampusFailure::destinationNotFound));
         destinations.flush();

@@ -15,7 +15,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 
 /** Categories and facilities. Neither can be deactivated while a live place or room depends on it. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusCatalogServiceImpl implements CampusCatalogService {
     private final CampusCategoryRepository categories;
     private final CampusFacilityRepository facilities;
@@ -37,7 +37,7 @@ public class CampusCatalogServiceImpl implements CampusCatalogService {
         return categories.findByDeletedFalseOrderByCategoryNameAscIdAsc().stream().map(mapper::category).toList();
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusCategoryResponse createCategory(AuthenticatedUser actor, CampusCategoryRequest request) {
         var category = new CampusCategory();
         apply(category, request, 0L);
@@ -51,7 +51,7 @@ public class CampusCatalogServiceImpl implements CampusCatalogService {
         }
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusCategoryResponse updateCategory(AuthenticatedUser actor, long id, CampusCategoryRequest request) {
         support.lockTimeout();
         CampusCategory category = categories.findLiveForUpdate(id).orElseThrow(CampusFailure::categoryNotFound);
@@ -84,7 +84,7 @@ public class CampusCatalogServiceImpl implements CampusCatalogService {
         return rows.stream().map(mapper::facility).toList();
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusFacilityResponse createFacility(AuthenticatedUser actor, CampusFacilityRequest request) {
         var facility = new CampusFacility();
         apply(facility, request, 0L);
@@ -98,7 +98,7 @@ public class CampusCatalogServiceImpl implements CampusCatalogService {
         }
     }
 
-    @Override @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_MANAGE')") @Transactional(timeout = 15)
     public CampusFacilityResponse updateFacility(AuthenticatedUser actor, long id, CampusFacilityRequest request) {
         support.lockTimeout();
         CampusFacility facility = facilities.findForUpdate(id).orElseThrow(CampusFailure::facilityNotFound);

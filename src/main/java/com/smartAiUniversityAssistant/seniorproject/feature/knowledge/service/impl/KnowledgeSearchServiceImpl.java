@@ -49,7 +49,7 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','KNOWLEDGE_VIEW','KNOWLEDGE_MANAGE','ASSISTANT_USE')")
     public KnowledgeSearchResponse adminSearch(AuthenticatedUser actor, KnowledgeSearchRequest request) {
         if (actor.forcePasswordChange()) throw new PasswordChangeRequiredException();
         long started = System.nanoTime();

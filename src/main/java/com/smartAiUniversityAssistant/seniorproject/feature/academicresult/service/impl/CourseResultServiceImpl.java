@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ACADEMIC_RESULT_VIEW','ACADEMIC_RESULT_MANAGE')")
 public class CourseResultServiceImpl implements CourseResultService {
     private final StudentCourseResultRepository results;
     private final StudentCourseResultAuditRepository audits;

@@ -112,6 +112,11 @@ public class GlobalExceptionHandler {
     void management(AdminAccountManagementFailure e,HttpServletRequest req,HttpServletResponse res) throws IOException {
         writer.write(req,res,e.status(),e.code(),e.getMessage());
     }
+    @ExceptionHandler(com.smartAiUniversityAssistant.seniorproject.feature.authentication.exception.RoleManagementFailure.class)
+    void roleManagement(com.smartAiUniversityAssistant.seniorproject.feature.authentication.exception.RoleManagementFailure e,
+            HttpServletRequest req,HttpServletResponse res) throws IOException {
+        writer.write(req,res,e.status(),e.code(),e.getMessage());
+    }
     @ExceptionHandler(AdminUserQueryValidationException.class)
     void queryValidation(AdminUserQueryValidationException e,HttpServletRequest req,HttpServletResponse res) throws IOException {
         writer.write(req,res,400,"VALIDATION_ERROR","The request is invalid.");

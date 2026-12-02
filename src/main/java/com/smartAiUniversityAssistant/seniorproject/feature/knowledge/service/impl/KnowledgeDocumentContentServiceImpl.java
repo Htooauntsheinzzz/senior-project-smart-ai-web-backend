@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * readable, deleted ones are 404. Never returns a storage key or path.
  */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','KNOWLEDGE_VIEW','KNOWLEDGE_MANAGE')")
 public class KnowledgeDocumentContentServiceImpl implements KnowledgeDocumentContentService {
     private final AcademicDocumentRepository documents;
     private final AcademicDocumentFileRepository files;

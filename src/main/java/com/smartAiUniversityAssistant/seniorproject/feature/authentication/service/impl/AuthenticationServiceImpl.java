@@ -20,10 +20,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final JwtTokenService tokens; private final AppUserRepository users; private final AppUserRoleRepository roles;
     private final AuthenticationMapper mapper; private final AuthenticationThrottle throttle;
     private final AuthenticationProperties properties; private final Clock clock; private final MeterRegistry metrics;
+    private final EffectivePermissionService permissions;
     public AuthenticationServiceImpl(CredentialVerificationService credentials,PasswordChangeService passwords,PasswordPolicy policy,
             AccountSecurityReader accounts,RefreshSessionService sessions,JwtTokenService tokens,AppUserRepository users,
             AppUserRoleRepository roles,AuthenticationMapper mapper,AuthenticationThrottle throttle,
-            AuthenticationProperties properties,Clock clock,MeterRegistry metrics) {
+            AuthenticationProperties properties,Clock clock,MeterRegistry metrics,EffectivePermissionService permissions) {
+        this.permissions=permissions;
         this.credentials=credentials; this.passwords=passwords; this.policy=policy; this.accounts=accounts; this.sessions=sessions;
         this.tokens=tokens; this.users=users; this.roles=roles; this.mapper=mapper; this.throttle=throttle;
         this.properties=properties; this.clock=clock; this.metrics=metrics;
@@ -73,7 +75,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override @Transactional(readOnly=true)
     public CurrentUserResponse me(AuthenticatedUser principal) { return profile(principal.userId(),principal.forcePasswordChange()); }
     private CurrentUserResponse profile(long uid,boolean restricted) {
-        return mapper.profile(users.findById(uid).orElseThrow(AuthenticationFailure::unauthorized),roles.findActiveRoles(uid),restricted);
+        var activeRoles=roles.findActiveRoles(uid);
+        return mapper.profile(users.findById(uid).orElseThrow(AuthenticationFailure::unauthorized),activeRoles,
+                permissions.permissionsOf(uid,activeRoles.stream().map(RoleResponse::code).toList()),restricted);
     }
     private TokenResponse response(JwtTokenService.IssuedToken jwt,RefreshToken token,RefreshSession session,CurrentUserResponse profile) {
         var now=clock.instant();

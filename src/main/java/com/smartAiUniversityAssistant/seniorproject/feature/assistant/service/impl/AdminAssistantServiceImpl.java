@@ -87,7 +87,7 @@ public class AdminAssistantServiceImpl implements AdminAssistantService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_USE')")
     public AdminAssistantAnswerResponse chat(AuthenticatedUser actor, AdminAssistantChatRequest request) {
         String message = text(request == null ? null : request.message(), StudentAssistantServiceImpl.MAX_MESSAGE_LENGTH);
         var history = new ArrayList<ConversationMessage>();
@@ -101,7 +101,7 @@ public class AdminAssistantServiceImpl implements AdminAssistantService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ASSISTANT_USE')")
     public AdminAssistantAnswerResponse testKnowledge(AuthenticatedUser actor, AdminKnowledgeTestRequest request) {
         String question = text(request == null ? null : request.question(), KnowledgeSearchServiceImpl.MAX_QUERY_CHARS);
         return answer("KNOWLEDGE_TEST", actor, question, List.of(), request.topK(), request.minScore(), false);

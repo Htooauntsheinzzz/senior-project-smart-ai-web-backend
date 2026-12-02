@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','SEMESTER_VIEW','SEMESTER_MANAGE')")
 public class SemesterServiceImpl implements SemesterService {
     private final SemesterRepository semesters;
     private final SemesterMapper mapper;

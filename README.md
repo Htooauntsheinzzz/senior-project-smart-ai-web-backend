@@ -307,8 +307,9 @@ ways. Because staff and students share that domain, the account cannot sign in
 until a Super Admin approves it (spec file 62): after the email is proven it is
 `PENDING_APPROVAL`, and the person gets the mail "Your registration is waiting
 for approval". The new account gets the role `ADMIN_REGISTRATION_DEFAULT_ROLE`
-(`ADMIN` by default, never `SUPER_ADMIN`); a Super Admin can change it with
-`PUT /api/v1/admin/users/{id}` before or after approving.
+(`ACADEMIC_ADMIN` by default since D90, `ADMIN` is the only other allowed value, never
+`SUPER_ADMIN`); a Super Admin can change it with `PUT /api/v1/admin/users/{id}` before or
+after approving.
 Set `ADMIN_REGISTRATION_ENABLED=false` to stop new registrations.
 
 All four routes are public, rate limited per IP address, and answer with

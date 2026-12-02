@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
  * the meeting to DRAFT. roomLabel is stored as legacy display text only.
  */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','COURSE_SECTION_VIEW','COURSE_SECTION_MANAGE')")
 public class CourseSectionMeetingServiceImpl implements CourseSectionMeetingService {
     private final TimetableService timetable;
     private final CourseSectionMapper mapper;

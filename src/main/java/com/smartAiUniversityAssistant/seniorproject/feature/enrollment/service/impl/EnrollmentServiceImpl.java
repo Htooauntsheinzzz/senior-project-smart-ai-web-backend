@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','ENROLLMENT_VIEW','ENROLLMENT_MANAGE')")
 public class EnrollmentServiceImpl implements EnrollmentService {
     private static final String UNIQUE_STUDENT_SECTION = "uk_enrollments_student_course_section";
     private final EnrollmentRepository enrollments;

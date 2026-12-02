@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.*;
  * no new upload or metadata change may choose it; deleting one is refused while live documents still use it.
  */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','KNOWLEDGE_VIEW','KNOWLEDGE_MANAGE')")
 public class DocumentCategoryServiceImpl implements DocumentCategoryService {
     private static final Pattern CODE = Pattern.compile("^[A-Z][A-Z0-9_]*$");
     private final DocumentCategoryRepository categories;

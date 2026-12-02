@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Map layers for the Admin. Unmapped buildings and places are returned with null coordinates so the Admin can see what is missing. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusMapServiceImpl implements CampusMapService {
     private static final Set<String> STATUSES = Set.of("ACTIVE", "UNDER_RENOVATION", "INACTIVE", "TEMPORARILY_CLOSED", "UNDER_CONSTRUCTION");
     private final CampusSiteResolver sites;

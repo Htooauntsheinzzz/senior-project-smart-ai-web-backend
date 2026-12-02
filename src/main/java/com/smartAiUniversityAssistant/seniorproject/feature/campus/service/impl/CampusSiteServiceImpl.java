@@ -18,7 +18,7 @@ import com.smartAiUniversityAssistant.seniorproject.feature.campus.service.Campu
 
 /** Campus sites. No campus row is ever seeded: names and coordinates are entered here from verified data. */
 @Service
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ACADEMIC_ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_VIEW','CAMPUS_MANAGE','CAMPUS_INFRASTRUCTURE_MANAGE')")
 public class CampusSiteServiceImpl implements CampusSiteService {
     private final CampusSiteRepository sites;
     private final CampusBuildingRepository buildings;
@@ -58,7 +58,7 @@ public class CampusSiteServiceImpl implements CampusSiteService {
         return mapper.site(sites.findByIdAndDeletedFalse(id).orElseThrow(CampusFailure::campusNotFound));
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusSiteResponse create(AuthenticatedUser actor, CampusSiteRequest request) {
         var site = new CampusSite();
         apply(site, request, 0L);
@@ -72,7 +72,7 @@ public class CampusSiteServiceImpl implements CampusSiteService {
         }
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public CampusSiteResponse update(AuthenticatedUser actor, long id, CampusSiteRequest request) {
         support.lockTimeout();
         CampusSite site = sites.findLiveForUpdate(id).orElseThrow(CampusFailure::campusNotFound);
@@ -88,7 +88,7 @@ public class CampusSiteServiceImpl implements CampusSiteService {
         return mapper.site(site);
     }
 
-    @Override @PreAuthorize("hasRole('SUPER_ADMIN')") @Transactional(timeout = 15)
+    @Override @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN','CAMPUS_INFRASTRUCTURE_MANAGE')") @Transactional(timeout = 15)
     public void delete(AuthenticatedUser actor, long id) {
         support.lockTimeout();
         CampusSite site = sites.findLiveForUpdate(id).orElseThrow(CampusFailure::campusNotFound);
